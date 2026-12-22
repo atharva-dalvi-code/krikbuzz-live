@@ -2,4 +2,4 @@ services:
   db:
     image: postgres:16
     environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: krikbuzz }
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]

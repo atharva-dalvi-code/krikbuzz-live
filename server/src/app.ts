@@ -1,16 +1,35 @@
 import express from 'express';
 import { authRouter, requireAdmin, requireAuth } from './auth.js';
 import { pool } from './db.js';
+import { ballsSince, nextDelivery, scorecard } from './engine.js';
 
 export const app = express();
 app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
+
 app.get('/api/matches', async (_req, res) => {
   const { rows } = await pool.query('SELECT id,team_a,team_b,status FROM matches ORDER BY id');
   res.json({ matches: rows });
 });
-app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, (_req, res) => {
-  res.status(501).json({ error: 'Simulator arrives in step 2' });
+
+app.get('/api/matches/:id', async (req, res) => {
+  const card = await scorecard(req.params.id);
+  if (!card) return void res.status(404).json({ error: 'Match not found' });
+  res.json(card);
+});
+
+app.get('/api/matches/:id/balls', async (req, res) => {
+  const since = Number(req.query.since ?? 0);
+  if (!Number.isInteger(since) || since < 0 || since > 2147483647) {
+    return void res.status(400).json({ error: 'since must be a whole number' });
+  }
+  res.json({ balls: await ballsSince(req.params.id, since) });
+});
+
+app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, async (req, res) => {
+  const ball = await nextDelivery(String(req.params.id));
+  if (!ball) return void res.status(404).json({ error: 'Match not found' });
+  res.status(201).json({ ball });
 });
