@@ -13,7 +13,8 @@ const connect = (client: (typeof clients)[number], since: number) => {
   client.socket = new WebSocket(url(since));
   client.socket.on('error', (err) => console.error(err.message));
   client.socket.on('message', (data) => {
-    const { seq } = JSON.parse(String(data));
+    const { type, seq } = JSON.parse(String(data));
+    if (type !== 'ball') return;
     client.seqs.push(seq);
     if (client !== clients[0]) arrivals.set(seq, [...(arrivals.get(seq) ?? []), Date.now()]);
   });
@@ -28,7 +29,7 @@ setTimeout(() => connect(dropped, dropped.seqs.at(-1) ?? start), 11_000);
 setTimeout(() => {
   clients.forEach((c) => c.socket.terminate());
   const gaps = clients.filter((c) => !c.seqs.length || c.seqs.some((s, i) => s !== start + i + 1)).length;
-  // Balls seen by all 50 at the same moment. Replayed ones are left out.
+  // The reconnecting client and the first ball are left out of the timing.
   const spreads = [...arrivals]
     .filter(([seq, t]) => seq > start + 1 && t.length === 49)
     .map(([, t]) => Math.max(...t) - Math.min(...t));

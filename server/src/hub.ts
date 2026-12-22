@@ -26,6 +26,14 @@ export function attachHub(server: Server) {
   };
   events.on('ball', onBall);
 
+  const onChat = (matchId: string, message: object) => {
+    const data = JSON.stringify({ type: 'chat', ...message });
+    for (const { socket } of rooms.get(matchId) ?? []) {
+      if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 1_000_000) socket.send(data);
+    }
+  };
+  events.on('chat', onChat);
+
   wss.on('connection', async (socket, req) => {
     socket.on('error', () => socket.terminate());
     const params = new URL(req.url ?? '', 'http://localhost').searchParams;
@@ -69,6 +77,7 @@ export function attachHub(server: Server) {
   wss.on('close', () => {
     clearInterval(heartbeat);
     events.off('ball', onBall);
+    events.off('chat', onChat);
   });
   return wss;
 }

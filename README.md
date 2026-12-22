@@ -22,6 +22,8 @@ A real-time cricket match centre. A built-in simulator plays an endless T20 matc
 | GET | /api/matches/:id/predictions | login; the open over and your recent picks |
 | POST | /api/matches/:id/predictions | login; `{innings, over, bucket}` |
 | GET | /api/matches/:id/leaderboard | top 50 |
+| GET | /api/matches/:id/chat | last 50 messages |
+| POST | /api/matches/:id/chat | login; `{text}`; 422 if abusive, 429 if too fast |
 | POST | /api/matches/:id/simulate | admin only, bowls one delivery |
 | WS | /ws?matchId=id&since=seq | missed deliveries, then live ones |
 
@@ -31,6 +33,13 @@ Leaving out `since` on the WebSocket gives live deliveries only.
 - Only the next over that has not started is open. Overs are numbered from 1.
 - Buckets are `0-5`, `6-10` and `11+`. The right bucket scores 10, a neighbouring bucket 3.
 - An over cut short by the end of an innings is scored on the runs made. An over that is never bowled is not scored.
+
+## Fan chat
+- Each fan may send 5 messages per 10 seconds.
+- A short word list catches obvious abuse, then Gemini checks the rest.
+- If Gemini is unavailable or over quota, only the word list applies, so chat keeps working.
+- Set `GEMINI_API_KEY` to enable the Gemini check. `GEMINI_MODEL` overrides the model.
+- New messages arrive on the WebSocket as `type: "chat"`.
 
 ## Design notes
 - Every delivery has a per-match `seq` that keeps increasing when the demo match restarts.
