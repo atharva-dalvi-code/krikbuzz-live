@@ -19,14 +19,23 @@ A real-time cricket match centre. A built-in simulator plays an endless T20 matc
 | GET | /api/matches | |
 | GET | /api/matches/:id | live scorecard |
 | GET | /api/matches/:id/balls?since=seq | all deliveries after `seq` |
+| GET | /api/matches/:id/predictions | login; the open over and your recent picks |
+| POST | /api/matches/:id/predictions | login; `{innings, over, bucket}` |
+| GET | /api/matches/:id/leaderboard | top 50 |
 | POST | /api/matches/:id/simulate | admin only, bowls one delivery |
 | WS | /ws?matchId=id&since=seq | missed deliveries, then live ones |
 
 Leaving out `since` on the WebSocket gives live deliveries only.
+
+## Predictions
+- Only the next over that has not started is open. Overs are numbered from 1.
+- Buckets are `0-5`, `6-10` and `11+`. The right bucket scores 10, a neighbouring bucket 3.
+- An over cut short by the end of an innings is scored on the runs made. An over that is never bowled is not scored.
 
 ## Design notes
 - Every delivery has a per-match `seq` that keeps increasing when the demo match restarts.
 - The score is calculated from stored deliveries, so a server restart resumes where it left off.
 - Wides and no-balls add runs but do not count towards the over.
 - A new socket is subscribed before the database is read. Live deliveries are held until the replay has been sent, so none are lost in between, and `seq` removes duplicates.
-- Writes and fan-out happen inside one process. Running several instances would need pub/sub and a single simulator owner.
+- Deliveries and predictions go through one queue, so a prediction cannot slip in while its over is starting. The primary key prevents a second pick.
+- This queue and the fan-out live in one process. Running several instances would need pub/sub, a single simulator owner and locking in the database.
