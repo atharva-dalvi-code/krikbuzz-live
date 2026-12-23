@@ -64,14 +64,14 @@ function atCrease(balls: Delivery[]) {
     else if (ran % 2 === 1) [striker, other] = [other, striker];
     if (isLegal(b) && ++legal % 6 === 0) [striker, other] = [other, striker];
   }
-  return striker;
+  return { striker, other };
 }
 
 export function bowl(innings: number, balls: Delivery[], random = Math.random): Delivery {
   const { legalBalls } = summarize(balls);
   const over = Math.floor(legalBalls / 6) + 1;
   const batting = SQUADS[innings - 1];
-  const striker = batting[atCrease(balls)];
+  const striker = batting[atCrease(balls).striker];
   const d: Delivery = {
     innings, over, ball: (legalBalls % 6) + 1, striker,
     bowler: SQUADS[2 - innings][6 + ((over - 1) % 5)],
@@ -88,4 +88,25 @@ export function bowl(innings: number, balls: Delivery[], random = Math.random): 
   const x = random();
   const runsBat = x < 0.35 ? 0 : x < 0.7 ? 1 : x < 0.8 ? 2 : x < 0.81 ? 3 : x < 0.94 ? 4 : 6;
   return { ...d, runsBat };
+}
+
+// The two batters in now, striker first, and the bowler of the latest delivery.
+export function crease(innings: number, balls: Delivery[]) {
+  const { striker, other } = atCrease(balls);
+  const card = batters(balls);
+  const name = balls.at(-1)?.bowler ?? SQUADS[2 - innings][6];
+  const spell = balls.filter((b) => b.bowler === name);
+  const legal = spell.filter(isLegal).length;
+  return {
+    batters: [striker, other].map((i) => SQUADS[innings - 1][i]).filter(Boolean).map((n, i) => {
+      const row = card.find((r) => r.name === n);
+      return { name: n, runs: row?.runs ?? 0, balls: row?.balls ?? 0, striker: i === 0 };
+    }),
+    bowler: {
+      name,
+      overs: `${Math.floor(legal / 6)}.${legal % 6}`,
+      runs: spell.reduce((t, b) => t + b.runsBat + (isLegal(b) ? 0 : b.extraRuns), 0),
+      wickets: spell.filter((b) => b.wicketType).length,
+    },
+  };
 }

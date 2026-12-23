@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { batters, bowl, isInningsOver, summarize, type Ball } from './cricket.js';
+import { batters, bowl, crease, isInningsOver, summarize, type Ball } from './cricket.js';
 import { pool } from './db.js';
 import { bucketFor } from './scoring.js';
 
@@ -59,7 +59,7 @@ export async function scorecard(matchId: string) {
     target,
     lastSeq: (second.at(-1) ?? first.at(-1))?.seq ?? 0,
     innings: [first, second].slice(0, innings).map((balls, i) => ({
-      team: teams[i], ...summarize(balls), batters: batters(balls),
+      team: teams[i], ...summarize(balls), batters: batters(balls), crease: crease(i + 1, balls),
     })),
   };
 }

@@ -17,22 +17,6 @@ function useAction(signOut) {
   return { note, setNote, busy, run };
 }
 
-const mark = (b) => (b.wicketType ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? 'Nb' : b.runsBat + b.extraRuns);
-
-export function Feed({ balls }) {
-  if (!balls.length) return <p>Waiting for the next ball…</p>;
-  return (
-    <ul>
-      {balls.map((b) => (
-        <li key={b.seq}>
-          <b>{b.over - 1}.{b.ball}</b> <span className="chip">{mark(b)}</span>{' '}
-          {b.commentary ?? `${b.bowler} to ${b.striker}`}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function Scorecard({ card }) {
   if (!card) return <p>Loading…</p>;
   return card.innings.map((i) => (
