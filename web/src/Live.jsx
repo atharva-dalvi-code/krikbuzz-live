@@ -11,25 +11,22 @@ export function Hero({ card, latest, balls, heroRef }) {
   const detail = `${innings.overs} overs, run rate ${innings.runRate}`;
 
   // --p runs from 0 to 1 while the stage is pinned, and drives the whole transition.
-  useEffect(() => {
+    useEffect(() => {
     const stage = heroRef.current;
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const travel = stage.offsetHeight - stage.firstElementChild.offsetHeight;
-        const moved = 57 - stage.getBoundingClientRect().top;
-        stage.style.setProperty('--p', travel > 0 ? Math.min(1, Math.max(0, moved / travel)) : 0);
-      });
+    let frame;
+    let shown = 0;
+    let written = -1;
+    const tick = () => {
+      const travel = stage.offsetHeight - stage.firstElementChild.offsetHeight;
+      const moved = 57 - stage.getBoundingClientRect().top;
+      const target = travel > 0 ? Math.min(1, Math.max(0, moved / travel)) : 0;
+      shown += (target - shown) * 0.18;
+      if (Math.abs(target - shown) < 0.001) shown = target;
+      if (shown !== written) stage.style.setProperty('--p', (written = shown));
+      frame = requestAnimationFrame(tick);
     };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
+    tick();
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
