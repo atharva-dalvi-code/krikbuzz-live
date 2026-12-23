@@ -170,3 +170,16 @@ header h1 { display: flex; align-items: center; gap: 9px; font-size: 20px; font-
 .score .stats { flex-wrap: nowrap; gap: 0; font-variant-numeric: tabular-nums; }
 .score .stats span { margin: 0; padding: 0 10px; border-left: 1px solid #555; }
 .score .stats span:first-child { padding-left: 0; border-left: 0; }
+/* Smoother scrolling: a smaller image and only the card moves with the scroll. */
+.score .ball { background-image: url('./ball.webp'); }
+.score, .score .ball { will-change: transform; }
+/* @media (pointer: coarse) {
+  @supports (animation-timeline: scroll()) {
+    .score .hero .ball { animation: drift 7s ease-in-out infinite alternate; animation-timeline: auto; }
+    .score .trail { animation: none; }
+  }
+} */
+/* Touchscreens: pin the card and let the feed slide over it. */
+@media (pointer: coarse) {
+  .score { position: sticky; top: 58px; animation: none !important; will-change: auto; }
+}
