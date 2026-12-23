@@ -2,65 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 
 const mark = (b) => (b.wicketType ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? 'Nb' : b.runsBat + b.extraRuns);
 const kind = (b) => (b.wicketType ? 'wicket' : b.runsBat === 4 || b.runsBat === 6 ? 'boundary' : '');
-const shout = (b) => (b.wicketType ? 'Wicket!' : b.runsBat === 6 ? 'Six!' : b.runsBat === 4 ? 'Four!' : '');
 
-export function Hero({ card, latest, balls, heroRef }) {
-  const innings = card.innings.at(-1);
+export function Crease({ card, balls }) {
+  const crease = card?.innings.at(-1).crease;
+  const latest = balls[0];
   const over = balls.filter((b) => latest && b.over === latest.over && b.innings === latest.innings && b.game === latest.game).reverse();
-  const score = `${innings.runs}/${innings.wickets}`;
-  const detail = `${innings.overs} overs, run rate ${innings.runRate}`;
-
-  // --p runs from 0 to 1 while the stage is pinned, and drives the whole transition.
-    useEffect(() => {
-    const stage = heroRef.current;
-    let frame;
-    let shown = 0;
-    let written = -1;
-    const tick = () => {
-      const travel = stage.offsetHeight - stage.firstElementChild.offsetHeight;
-      const moved = 57 - stage.getBoundingClientRect().top;
-      const target = travel > 0 ? Math.min(1, Math.max(0, moved / travel)) : 0;
-      shown += (target - shown) * 0.18;
-      if (Math.abs(target - shown) < 0.001) shown = target;
-      if (shown !== written) stage.style.setProperty('--p', (written = shown));
-      frame = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
   return (
-    <section className="stage" ref={heroRef} aria-label="Scoreboard">
-      <div className="hero">
-        <div className="intro">
-          <p className="teams">{card.teams.join(' v ')}</p>
-          <p className="team">{innings.team}</p>
-          <p className="runs">{score}</p>
-          <p className="meta">{detail}</p>
+    <>
+      {crease && (
+        <dl className="crease">
+          {crease.batters.map((p) => (
+            <div key={p.name}><dt>{p.name}{p.striker && <span role="img" aria-label="on strike"> 🏏</span>}</dt><dd>{p.runs} <small>({p.balls})</small></dd></div>
+          ))}
+          <div><dt>{crease.bowler.name} <small>bowling</small></dt><dd>{crease.bowler.wickets}/{crease.bowler.runs} <small>({crease.bowler.overs})</small></dd></div>
+        </dl>
+      )}
+      {latest && (
+        <div className="overline">
+          <span className="overno">Over {latest.over}</span>
+          <ol className="over" aria-label="This over" ref={(list) => { if (list) list.scrollLeft = list.scrollWidth; }}>
+            {over.map((b) => <li key={b.seq} className={`chip ${kind(b)}`}>{mark(b)}</li>)}
+          </ol>
         </div>
-        {innings.crease && (
-          <dl className="crease">
-            {innings.crease.batters.map((p) => (
-              <div key={p.name}><dt>{p.name}{p.striker && <span role="img" aria-label="on strike"> 🏏</span>}</dt><dd>{p.runs} <small>({p.balls})</small></dd></div>
-            ))}
-            <div className="bowler"><dt>{innings.crease.bowler.name} <small>bowling</small></dt><dd>{innings.crease.bowler.wickets}/{innings.crease.bowler.runs} <small>({innings.crease.bowler.overs})</small></dd></div>
-          </dl>
-        )}
-        <div className="orb">
-          <img className="ball" src="/ball.webp" alt="" width="560" height="560" />
-          {latest && shout(latest) && <p key={latest.seq} className={`shout ${kind(latest)}`} aria-hidden="true">{shout(latest)}</p>}
-          <div className="inside">
-            <p className="team">{innings.team}</p>
-            <p className="runs" key={score}>{score}</p>
-            <p>{detail}</p>
-            {card.target && <p>Target {card.target}</p>}
-          </div>
-        </div>
-        <ol className="over" aria-label="This over">
-          {over.map((b) => <li key={b.seq} className={`chip ${kind(b)}`}>{mark(b)}</li>)}
-        </ol>
-      </div>
-    </section>
+      )}
+    </>
   );
 }
 

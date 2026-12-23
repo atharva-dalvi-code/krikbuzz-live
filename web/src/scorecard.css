@@ -1,0 +1,172 @@
+/* Score card, carried over unchanged from the reference. */
+.score { background: black; }
+.hero { min-height: 300px; display: grid; align-items: center; position: relative; padding: 26px; }
+.hero > div { width: 64%; z-index: 1; }
+.meta, .opponent { color: var(--muted); }
+.meta { font-size: 12px; margin-bottom: 14px; }
+.score h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.1; }
+.opponent { font-size: 16px; margin-top: 4px; }
+.score strong { display: block; font-size: clamp(52px, 5vw, 74px); line-height: 1.1; font-weight: 800; letter-spacing: -.045em; margin: 14px 0; }
+.stats { flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.stats span { border-left: 1px solid #555; padding-left: 8px; margin-left: 2px; }
+/* Keep the rotating image inside the dark stage. */
+.score { overflow: hidden; }
+.art {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  width: min(38%, 286px);
+  aspect-ratio: 1;
+  animation: arrive 950ms cubic-bezier(.18,.8,.25,1);
+}
+.ball {
+  height: 100%;
+  background: url('./ball.png') center / contain no-repeat;
+  border-radius: 50%;
+  animation: drift 7s ease-in-out infinite alternate;
+  transition: scale .5s, rotate .7s;
+}
+@media (hover: hover) {
+  .art:hover .ball { scale: 1.04; rotate: 15deg; }
+}
+.trail { position: absolute; inset: 0; pointer-events: none; }
+.trail span {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 28%;
+  background: #303440;
+  border: 1px solid #ffffff40;
+  font-size: clamp(11px, 1.35vw, 19px);
+  font-weight: 800;
+  left: calc(7% + var(--slot) * 16%);
+  bottom: calc(22% - var(--slot) * 8%);
+  rotate: calc(-16deg + var(--slot) * 14deg);
+  transition: left .55s, bottom .55s, rotate .55s, background .55s;
+  animation: toss .55s cubic-bezier(.2,.8,.25,1);
+}
+.trail span:first-child { background: var(--blue); }
+@keyframes toss {
+  from { opacity: 0; transform: translate(90%, -90%) rotate(45deg) scale(.5); }
+}
+.motion {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  padding: 0;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  background: #272729;
+}
+.motion:hover { background: #444; }
+.burst, .burst::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.burst::before {
+  content: "";
+  border: 2px solid white;
+  border-radius: 50%;
+  animation: ripple .85s ease-out both;
+}
+.burst b {
+  font-size: clamp(22px, 5vw, 64px);
+  letter-spacing: -.05em;
+  text-transform: uppercase;
+  animation: celebrate 1.55s both;
+}
+.score strong span { display: inline-block; animation: roll .36s ease-out; }
+.hero > div { animation: enter .42s ease-out; }
+@keyframes arrive {
+  from { opacity: 0; transform: translateX(25%) rotate(45deg) scale(.78); }
+}
+@keyframes drift {
+  from { transform: translateY(1.5%) rotate(-7deg); }
+  to { transform: translateY(-2%) rotate(9deg); }
+}
+@keyframes ripple {
+  from { opacity: .7; transform: scale(.75); }
+  to { opacity: 0; transform: scale(1.15); }
+}
+@keyframes celebrate {
+  0% { opacity: 0; transform: scale(.65); }
+  18% { opacity: 1; transform: scale(1.08); }
+  30%, 75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-15%); }
+}
+@keyframes roll { from { opacity: .45; transform: translateY(12%); } }
+@keyframes enter { from { opacity: .4; transform: translateY(10px); } }
+@supports (animation-timeline: scroll()) {
+  .score, .hero .ball, .trail { animation: recede linear both; animation-timeline: scroll(root); animation-range: 0px 360px; transform-origin: center top; }
+  .hero .ball { transform-origin: center; animation: drift 7s ease-in-out infinite alternate, turn linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 360px; }
+  .trail { animation-name: scatter; }
+}
+@keyframes recede {
+  to { transform: translateY(175px) scale(.87); opacity: .38; }
+}
+@keyframes turn { to { rotate: 105deg; scale: .7; } }
+@keyframes scatter { to { transform: translate(-18%, -26%) rotate(-18deg); opacity: 0; } }
+
+.score { border-radius: 16px; }
+.score p { margin: 0; }
+main { isolation: isolate; overflow: clip; }
+main .panel { position: relative; margin-top: 16px; padding: 14px; border-radius: 16px; background: #212226; transform-origin: center top; }
+@media (max-width: 740px) {
+  .hero { min-height: 245px; padding: 16px; }
+  .hero > div { width: 100%; }
+  .score h2, .opponent, .score strong { max-width: 64%; }
+  .opponent { font-size: 14px; }
+  .meta, .stats { font-size: 11px; }
+  .stats { padding-right: 32px; }
+  .art { width: min(36%, 170px); right: 4px; }
+  .motion { bottom: 0; right: 0; background: transparent; z-index: 2; }
+}
+.paused *, .paused *::before { animation: none !important; transition: none !important; }
+.paused .burst { display: none; }
+.paused .art .ball { scale: 1; rotate: 0deg; }
+@media (prefers-reduced-motion: reduce) {
+  main *, main *::before { animation: none !important; transition: none !important; }
+  .motion, .burst { display: none; }
+  .art:hover .ball { scale: 1; rotate: 0deg; }
+}
+.crease { margin: 0 0 12px; }
+.crease div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.crease dd { margin: 0; font-weight: 800; white-space: nowrap; }
+.over { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+
+/* Full-screen first card: score on top, ball in the middle, players and current over below. */
+header h1 { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 900; font-style: italic; letter-spacing: -.8px; }
+.score .hero { display: flex; flex-direction: column; min-height: max(560px, calc(100svh - 140px)); }
+.score .hero > div { width: 100%; }
+.score h2, .score .opponent, .score strong { max-width: none; }
+.score .hero > .field { position: relative; flex: 1; min-height: 230px; animation: none; }
+.score .art { width: min(64%, 286px); right: 0; }
+.score .motion { top: 14px; right: 12px; bottom: auto; }
+.score .crease { margin-bottom: 8px; }
+.score .over { min-height: 52px; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0; padding-right: 64px; }
+
+/* Fit the whole first card on short screens. */
+.score .hero { height: max(440px, calc(100svh - 145px)); min-height: 0; padding: 14px; }
+.score .meta { margin-bottom: 6px; }
+.score h2 { font-size: clamp(20px, 6vw, 30px); }
+.score .opponent { font-size: 13px; margin-top: 0; }
+.score strong { font-size: clamp(40px, 12vw, 64px); margin: 4px 0; }
+.score .hero > .field { min-height: 110px; }
+.score .art { height: min(100%, 250px); width: auto; }
+.score .crease div { padding: 4px 0; }
+.score .crease { margin-bottom: 6px; }
+.overline { display: flex; align-items: center; gap: 8px; min-height: 46px; padding-right: 56px; }
+.overno { flex: none; padding-right: 8px; border-right: 1px solid #555; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.score .over { flex: 1; min-width: 0; min-height: 0; gap: 4px; padding: 4px 0; }
+.score .over .chip { width: 26px; height: 26px; font-size: 11px; }
+.bot-circle.bot-circle.bot-circle { width: 48px; height: 48px; bottom: calc(74px + env(safe-area-inset-bottom)); font-size: 20px; }
+.score .stats { flex-wrap: nowrap; gap: 0; font-variant-numeric: tabular-nums; }
+.score .stats span { margin: 0; padding: 0 10px; border-left: 1px solid #555; }
+.score .stats span:first-child { padding-left: 0; border-left: 0; }

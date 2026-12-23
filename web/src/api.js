@@ -40,7 +40,8 @@ export function useLive() {
         const m = JSON.parse(event.data);
         if (m.type === 'ball') {
           last = m.seq;
-          setBalls((list) => [m, ...list].slice(0, 40));
+          const delivery = { ...m, replay: m.seq <= c.lastSeq };
+          setBalls((list) => [delivery, ...list].slice(0, 40));
           refresh();
         } else if (m.type === 'commentary') {
           setBalls((list) => list.map((b) => (b.seq === m.ballSeq ? { ...b, commentary: m.text } : b)));

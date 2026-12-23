@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLive } from './api.js';
-import { Feed, Hero } from './Live.jsx';
-import { Ask, Auth, Chat, Predict, Scorecard } from './panels.jsx';
+import AskBot from './AskBot.jsx';
+import { Feed } from './Live.jsx';
+import ScoreCard from './ScoreCard.jsx';
+import { Auth, Chat, Predict, Scorecard } from './panels.jsx';
 
-const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'];
+const TABS = ['Live', 'Scorecard', 'Predict', 'Chat'];
 const saved = () => { try { return JSON.parse(localStorage.getItem('session')); } catch { return null; } };
 
 export default function App() {
@@ -11,49 +13,52 @@ export default function App() {
   const [tab, setTab] = useState('Live');
   const [session, setSession] = useState(saved);
   const [compact, setCompact] = useState(false);
-  const hero = useRef(null);
   const signIn = (s) => {
     setSession(s);
     if (s) localStorage.setItem('session', JSON.stringify(s));
     else localStorage.removeItem('session');
   };
 
-  // Once the scoreboard leaves the screen, the score moves to the header.
+  // Once the card has scrolled away, the score moves to the header.
   useEffect(() => {
-    const onScroll = () => setCompact((hero.current?.getBoundingClientRect().bottom ?? 0) < 120);
-    onScroll();
+    const onScroll = () => setCompact(window.scrollY > 260);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [tab, card]);
-  useEffect(() => window.scrollTo(0, 0), [tab]);
+  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   const innings = card?.innings.at(-1);
-  const needsLogin = ['Predict', 'Chat', 'Ask'].includes(tab) && !session;
+  const needsLogin = ['Predict', 'Chat'].includes(tab) && !session;
   const props = { token: session?.token, signOut: () => signIn(null) };
 
   return (
     <>
       <header>
-        <h1>Krikbuzz Live</h1>
+        <h1>
+          <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" fill="white" />
+            <path d="M2 17Q9 8 20 5M4 20Q11 11 22 8" fill="none" stroke="black" strokeWidth="1.6" />
+          </svg>
+          Krikbuzz Live
+        </h1>
         {compact && innings && <b className="mini">{innings.runs}/{innings.wickets} ({innings.overs})</b>}
         <span role="status" className={`status ${online ? 'on' : ''}`}>{online ? 'Live' : 'Reconnecting…'}</span>
         {session && <button onClick={props.signOut}>Log out</button>}
       </header>
       <main>
-        {error && <p role="alert">{error}. Retrying…</p>}
-        {!card ? <div className="hero skeleton">Loading match…</div> :
-          tab === 'Live' && <Hero card={card} balls={balls} latest={balls[0]} heroRef={hero} />}
+        {tab === 'Live' && <ScoreCard card={card} balls={balls} online={online} error={error} />}
         <div className="panel" key={tab}>
           {needsLogin ? <Auth onDone={signIn} /> :
             tab === 'Live' ? <Feed balls={balls} /> :
             tab === 'Scorecard' ? <Scorecard card={card} /> :
             tab === 'Predict' ? <Predict {...props} tick={balls[0]?.seq} /> :
-            tab === 'Chat' ? <Chat {...props} messages={chat} /> : <Ask {...props} />}
+            <Chat {...props} messages={chat} />}
         </div>
       </main>
       <nav aria-label="Match sections">
         {TABS.map((t) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>)}
       </nav>
+      <AskBot token={session?.token} signIn={signIn} />
     </>
   );
 }
