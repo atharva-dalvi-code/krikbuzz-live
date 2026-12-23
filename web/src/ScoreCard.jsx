@@ -19,30 +19,30 @@ function DeliveryTrail({ balls }) {
 export default function ScoreCard({ card, balls, online, error }) {
     const art = useRef(null);
 
-  // Touchscreens only: ease the spin towards the scroll position on every frame.
-  useEffect(() => {
-    if (!matchMedia('(pointer: coarse)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let frame;
-    let shown = 0;
-    const tick = () => {
-      const target = Math.min(1, Math.max(0, window.scrollY / 360));
-      shown += (target - shown) * 0.18;
-      if (Math.abs(target - shown) < 0.001) shown = target;
-      const ball = art.current?.querySelector('.ball');
-      const trail = art.current?.querySelector('.trail');
-      if (ball) {
-        ball.style.rotate = `${shown * 105}deg`;
-        ball.style.scale = 1 - shown * 0.3;
-      }
-      if (trail) {
-        trail.style.transform = `translate(${shown * -18}%, ${shown * -26}%) rotate(${shown * -18}deg)`;
-        trail.style.opacity = 1 - shown;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  // // Touchscreens only: ease the spin towards the scroll position on every frame.
+  // useEffect(() => {
+  //   if (!matchMedia('(pointer: coarse)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  //   let frame;
+  //   let shown = 0;
+  //   const tick = () => {
+  //     const target = Math.min(1, Math.max(0, window.scrollY / 360));
+  //     shown += (target - shown) * 0.18;
+  //     if (Math.abs(target - shown) < 0.001) shown = target;
+  //     const ball = art.current?.querySelector('.ball');
+  //     const trail = art.current?.querySelector('.trail');
+  //     if (ball) {
+  //       ball.style.rotate = `${shown * 105}deg`;
+  //       ball.style.scale = 1 - shown * 0.3;
+  //     }
+  //     if (trail) {
+  //       trail.style.transform = `translate(${shown * -18}%, ${shown * -26}%) rotate(${shown * -18}deg)`;
+  //       trail.style.opacity = 1 - shown;
+  //     }
+  //     frame = requestAnimationFrame(tick);
+  //   };
+  //   tick();
+  //   return () => cancelAnimationFrame(frame);
+  // }, []);
   const innings = card?.innings.at(-1);
   const last = balls[0];
   const highlight = last?.wicketType ? 'Wicket' : last?.runsBat === 6 ? 'Six' : last?.runsBat === 4 ? 'Four' : '';
