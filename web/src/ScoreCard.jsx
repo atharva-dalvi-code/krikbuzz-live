@@ -26,7 +26,7 @@ export default function ScoreCard({ card, balls, online, error }) {
     let shown = 0;
     const tick = () => {
       const target = Math.min(1, Math.max(0, window.scrollY / 360));
-      shown += (target - shown) * 0.12;
+      shown += (target - shown) * 0.18;
       if (Math.abs(target - shown) < 0.001) shown = target;
       const ball = art.current?.querySelector('.ball');
       const trail = art.current?.querySelector('.trail');
