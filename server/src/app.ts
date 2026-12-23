@@ -1,4 +1,5 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { askRouter } from './ask.js';
 import { authRouter, requireAdmin, requireAuth } from './auth.js';
 import { chatRouter } from './chat.js';
@@ -8,6 +9,7 @@ import { predictionRouter } from './predictions.js';
 
 export const app = express();
 app.use(express.json({ limit: '10kb' }));
+app.use(express.static(fileURLToPath(new URL('../../web/dist', import.meta.url))));
 
 app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);

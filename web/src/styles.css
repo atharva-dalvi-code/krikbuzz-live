@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --accent: #0f7b4f; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 36rem; margin: auto; padding: 0.75rem; }
+header, nav { display: flex; gap: 0.5rem; align-items: center; }
+h1 { font-size: 1.2rem; margin-right: auto; } h2 { font-size: 1rem; }
+.score { background: var(--accent); color: #fff; border-radius: 12px; padding: 0.5rem 1rem; }
+.score strong { font-size: 1.8rem; }
+nav { position: sticky; top: 0; background: Canvas; padding: 0.5rem 0; overflow-x: auto; }
+button, input { font: inherit; min-height: 44px; padding: 0 0.75rem; border-radius: 8px; border: 1px solid gray; }
+button[aria-current], button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+section > button { margin-right: 0.5rem; }
+form, label { display: grid; gap: 0.5rem; }
+ul { list-style: none; padding: 0; } li { padding: 0.5rem 0; border-bottom: 1px solid #8884; overflow-wrap: anywhere; }
+.chip { display: inline-block; min-width: 1.8rem; text-align: center; border: 1px solid var(--accent); border-radius: 6px; }
+.chat { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column-reverse; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+th, td { text-align: left; padding: 0.3rem; border-bottom: 1px solid #8884; } small { display: block; font-weight: normal; opacity: 0.7; }

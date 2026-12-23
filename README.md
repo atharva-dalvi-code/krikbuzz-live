@@ -11,6 +11,12 @@ A real-time cricket match centre. A built-in simulator plays an endless T20 matc
     npm test                # needs the database running
     npm run load            # 50 WebSocket clients, needs the server running
 
+## Web client
+    cd web
+    npm install
+    npm run dev      # http://localhost:5173, with the server running
+    npm run build    # the server then serves it on its own port
+
 ## API
 | Method | Path | Notes |
 |---|---|---|
