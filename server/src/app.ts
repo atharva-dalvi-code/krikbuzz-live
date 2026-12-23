@@ -1,4 +1,5 @@
 import express from 'express';
+import { askRouter } from './ask.js';
 import { authRouter, requireAdmin, requireAuth } from './auth.js';
 import { chatRouter } from './chat.js';
 import { pool } from './db.js';
@@ -12,6 +13,7 @@ app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
 app.use('/api/matches/:id', predictionRouter);
 app.use('/api/matches/:id/chat', chatRouter);
+app.use('/api/matches/:id/ask', askRouter);
 
 app.get('/api/matches', async (_req, res) => {
   const { rows } = await pool.query('SELECT id,team_a,team_b,status FROM matches ORDER BY id');

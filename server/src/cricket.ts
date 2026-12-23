@@ -10,7 +10,7 @@ export type Delivery = {
   wicketType: string | null;
   playerOut: string | null;
 };
-export type Ball = Delivery & { seq: number; game: number };
+export type Ball = Delivery & { seq: number; game: number; commentary?: string | null };
 
 export const MAX_BALLS = 120;
 export const SQUADS = [

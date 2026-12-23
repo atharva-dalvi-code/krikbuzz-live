@@ -34,6 +34,12 @@ Leaving out `since` on the WebSocket gives live deliveries only.
 - Buckets are `0-5`, `6-10` and `11+`. The right bucket scores 10, a neighbouring bucket 3.
 - An over cut short by the end of an innings is scored on the runs made. An over that is never bowled is not scored.
 
+## AI features
+- `POST /api/matches/:id/ask` (login) takes `{question}` and returns `{answer}`.
+- Gemini only maps the question to a supported type: score, run rate, target, last over, top scorer, most wickets or a player's figures. The server calculates every number from stored deliveries and refuses anything else. Answers cover the current match.
+- Commentary is generated in batches every 10 seconds, after the ball has been sent, and arrives as `type: "commentary"`.
+- A plain template line is used when nobody is watching, when Gemini fails, or when a generated line mentions numbers or a wicket the ball data does not support.
+
 ## Fan chat
 - Each fan may send 5 messages per 10 seconds.
 - A short word list catches obvious abuse, then Gemini checks the rest.

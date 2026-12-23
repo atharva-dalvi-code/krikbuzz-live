@@ -4,10 +4,11 @@ import { pool } from './db.js';
 import { bucketFor } from './scoring.js';
 
 export const events = new EventEmitter();
+export const viewers = new Map<string, number>();
 
 const columns = `seq, game, innings, over_no AS over, ball_no AS ball, striker, bowler,
   runs_bat AS "runsBat", extra_runs AS "extraRuns", extra_type AS "extraType",
-  wicket_type AS "wicketType", player_out AS "playerOut"`;
+  wicket_type AS "wicketType", player_out AS "playerOut", commentary`;
 
 export async function ballsSince(matchId: string, since: number): Promise<Ball[]> {
   const { rows } = await pool.query(`SELECT ${columns} FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq`, [matchId, since]);

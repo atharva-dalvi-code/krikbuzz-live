@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { Ball } from './cricket.js';
 import { pool } from './db.js';
-import { ballsSince, events } from './engine.js';
+import { ballsSince, events, viewers } from './engine.js';
 
 type Client = { socket: WebSocket; lastSeq: number; pending: Ball[] | null; alive: boolean };
 
@@ -26,13 +26,16 @@ export function attachHub(server: Server) {
   };
   events.on('ball', onBall);
 
-  const onChat = (matchId: string, message: object) => {
-    const data = JSON.stringify({ type: 'chat', ...message });
+  const broadcast = (type: string) => (matchId: string, message: object) => {
+    const data = JSON.stringify({ type, ...message });
     for (const { socket } of rooms.get(matchId) ?? []) {
       if (socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 1_000_000) socket.send(data);
     }
   };
+  const onChat = broadcast('chat');
+  const onCommentary = broadcast('commentary');
   events.on('chat', onChat);
+  events.on('commentary', onCommentary);
 
   wss.on('connection', async (socket, req) => {
     socket.on('error', () => socket.terminate());
@@ -48,8 +51,10 @@ export function attachHub(server: Server) {
     const client: Client = { socket, lastSeq: since ?? 0, pending: [], alive: true };
     const room = rooms.get(matchId) ?? new Set<Client>();
     rooms.set(matchId, room.add(client));
+    viewers.set(matchId, room.size);
     socket.on('close', () => {
       room.delete(client);
+      viewers.set(matchId, room.size);
       if (!room.size && rooms.get(matchId) === room) rooms.delete(matchId);
     });
     socket.on('pong', () => { client.alive = true; });
@@ -78,6 +83,7 @@ export function attachHub(server: Server) {
     clearInterval(heartbeat);
     events.off('ball', onBall);
     events.off('chat', onChat);
+    events.off('commentary', onCommentary);
   });
   return wss;
 }
