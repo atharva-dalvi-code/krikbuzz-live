@@ -183,3 +183,6 @@ header h1 { display: flex; align-items: center; gap: 9px; font-size: 20px; font-
 @media (pointer: coarse) {
   .score { position: sticky; top: 58px; animation: none !important; will-change: auto; }
 }
+@media (pointer: coarse) {
+  .score .hero .ball { transition: none; }
+}
