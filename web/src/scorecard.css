@@ -22,7 +22,7 @@
 }
 .ball {
   height: 100%;
-  background: url('./ball.png') center / contain no-repeat;
+  background: url('./ball.webp') center / contain no-repeat;
   border-radius: 50%;
   animation: drift 7s ease-in-out infinite alternate;
   transition: scale .5s, rotate .7s;
