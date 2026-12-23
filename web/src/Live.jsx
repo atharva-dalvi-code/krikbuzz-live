@@ -44,7 +44,7 @@ export function Hero({ card, latest, balls, heroRef }) {
         {innings.crease && (
           <dl className="crease">
             {innings.crease.batters.map((p) => (
-              <div key={p.name}><dt>{p.name}{p.striker && <span title="On strike"> *</span>}</dt><dd>{p.runs} <small>({p.balls})</small></dd></div>
+              <div key={p.name}><dt>{p.name}{p.striker && <span role="img" aria-label="on strike"> 🏏</span>}</dt><dd>{p.runs} <small>({p.balls})</small></dd></div>
             ))}
             <div className="bowler"><dt>{innings.crease.bowler.name} <small>bowling</small></dt><dd>{innings.crease.bowler.wickets}/{innings.crease.bowler.runs} <small>({innings.crease.bowler.overs})</small></dd></div>
           </dl>
