@@ -26,6 +26,9 @@ const session = ({ id, email, name, role }: User) => ({
 
 export const authRouter = Router();
 
+// Ten wrong passwords for one email from one address pause further attempts for 15 minutes.
+const failures = new Map<string, { count: number; until: number }>();
+
 authRouter.post('/signup', async (req, res) => {
   const body = signupBody.safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Invalid email, password (8+ characters) or name' });
@@ -42,9 +45,19 @@ authRouter.post('/signup', async (req, res) => {
 authRouter.post('/login', async (req, res) => {
   const body = credentials.safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Invalid email or password' });
+  const key = `${req.ip}|${body.data.email}`;
+  const now = Date.now();
+  const seen = failures.get(key);
+  const current = seen && seen.until > now ? seen : { count: 0, until: now + 15 * 60_000 };
+  if (current.count >= 10) return void res.status(429).json({ error: 'Too many attempts. Try again in a few minutes' });
+  // Counted before the slow password check, so parallel guesses cannot slip past.
+  current.count += 1;
+  if (failures.size > 10_000) failures.clear();
+  failures.set(key, current);
   const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [body.data.email]);
   const ok = await bcrypt.compare(body.data.password, rows[0]?.password_hash ?? dummyHash);
   if (!rows[0] || !ok) return void res.status(401).json({ error: 'Wrong email or password' });
+  failures.delete(key);
   res.json(session(rows[0]));
 });
 

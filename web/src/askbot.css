@@ -7,3 +7,5 @@
 .bot-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .bot-ideas button { min-height: 36px; font-size: 12px; background: var(--surface); border-color: var(--line); }
 .bot-form.bot-form { display: flex; }
+.bot-mic.bot-mic { flex: none; background: var(--surface); border-color: var(--line); }
+.bot-mic.bot-mic[aria-pressed='true'] { background: var(--blue); animation: pulse 1s infinite; }

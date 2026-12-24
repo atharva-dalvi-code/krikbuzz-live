@@ -8,6 +8,7 @@ import { ballsSince, nextDelivery, scorecard } from './engine.js';
 import { predictionRouter } from './predictions.js';
 
 export const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '10kb' }));
 app.use(express.static(fileURLToPath(new URL('../../web/dist', import.meta.url))));
 

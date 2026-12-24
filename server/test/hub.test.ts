@@ -24,7 +24,10 @@ test('a reconnecting client gets missed balls, then live ones, in order', async 
   const { port } = server.address() as AddressInfo;
   const socket = new WebSocket(`ws://localhost:${port}/ws?matchId=${id}&since=1`);
   const seqs: number[] = [];
-  socket.on('message', (data) => seqs.push(JSON.parse(String(data)).seq));
+  socket.on('message', (data) => {
+    const message = JSON.parse(String(data));
+    if (message.type === 'ball') seqs.push(message.seq);
+  });
   const until = async (n: number) => { while (seqs.length < n) await once(socket, 'message'); };
   try {
     await until(2);

@@ -51,7 +51,7 @@ export default function App() {
           {needsLogin ? <Auth onDone={signIn} /> :
             tab === 'Live' ? <Feed balls={balls} /> :
             tab === 'Scorecard' ? <Scorecard card={card} /> :
-            tab === 'Predict' ? <Predict {...props} tick={balls[0]?.seq} /> :
+            tab === 'Predict' ? <Predict {...props} tick={balls[0] && `${balls[0].game}-${balls[0].innings}-${balls[0].over}`} /> :
             <Chat {...props} messages={chat} />}
         </div>
       </main>

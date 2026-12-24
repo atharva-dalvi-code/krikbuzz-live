@@ -87,6 +87,8 @@ async function deliver(matchId: string): Promise<Ball | null> {
   if (!state) return null;
   if (state.innings === 2 && isInningsOver(state.second, state.target)) {
     await pool.query('UPDATE matches SET game = game + 1 WHERE id=$1', [matchId]);
+    // Keep the new game and the two before it, so the table and replays stay small.
+    await pool.query('DELETE FROM balls WHERE match_id=$1 AND game < $2', [matchId, state.match.game - 1]);
     cache.delete(matchId);
     state = (await currentGame(matchId))!;
   }
@@ -106,6 +108,8 @@ async function deliver(matchId: string): Promise<Ball | null> {
   if (previous && rows[0].seq !== previous.seq + 1) cache.delete(matchId);
   else if (previous?.seq !== rows[0].seq) cached.balls.push(rows[0]);
   events.emit('ball', matchId, rows[0]);
+  // Sent with the feed so that clients never have to fetch the score after a ball.
+  events.emit('score', matchId, await scorecard(matchId));
   await settle(matchId, [...balls, rows[0]], state.innings === 2 ? state.target : null);
   return rows[0];
 }

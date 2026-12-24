@@ -42,7 +42,8 @@ export function useLive() {
           last = m.seq;
           const delivery = { ...m, replay: m.seq <= c.lastSeq };
           setBalls((list) => [delivery, ...list].slice(0, 40));
-          refresh();
+        } else if (m.type === 'score') {
+          setCard(m);
         } else if (m.type === 'commentary') {
           setBalls((list) => list.map((b) => (b.seq === m.ballSeq ? { ...b, commentary: m.text } : b)));
         } else if (m.type === 'chat') {

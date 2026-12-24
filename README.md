@@ -1,62 +1,87 @@
 # Krikbuzz Live
 
-A real-time cricket match centre. A built-in simulator plays an endless T20 match (id `demo`), one delivery every 2 seconds.
+A real-time cricket match centre built for phones. A built-in simulator plays an endless T20 match (id `demo`), one delivery every 2 seconds.
+
+Live: https://krikbuzz-live-pixs.onrender.com
+
+## Features
+- Live score and ball-by-ball feed over WebSockets, with catch-up after a lost connection
+- Over predictions with a leaderboard
+- Fan chat with rate limiting and moderation
+- AI commentary and "Ask the match", by text or voice where the browser supports it
+- Email and password accounts with `fan` and `admin` roles
+
+## Architecture
+```mermaid
+flowchart LR
+  W[React web app] -->|REST| A[Express API]
+  H[WebSocket hub] -->|balls, score, chat| W
+  S[Simulator] --> E[Match engine]
+  A --> E
+  E --> H
+  E --> P[(Postgres)]
+  E --> C[Commentary batcher]
+  C --> G[Gemini]
+  A --> G
+```
 
 ## Running locally
     docker compose up -d
     cd server
-    cp .env.example .env    # set JWT_SECRET and the admin login
+    cp .env.example .env      # DATABASE_URL, JWT_SECRET, admin login, GEMINI_API_KEY
     npm install
     npm run dev
-    npm test                # needs the database running
-    npm run load            # 50 WebSocket clients, needs the server running
 
-## Web client
-    cd web
+    cd web                    # second terminal
     npm install
-    npm run dev      # http://localhost:5173, with the server running
-    npm run build    # the server then serves it on its own port
+    npm run dev               # http://localhost:5173
+
+## Tests
+From `server`, with the database running:
+
+    npm test                  # unit and contract tests
+    npm run load              # 50 WebSocket clients against a running server
+    npm run load -- https://krikbuzz-live-pixs.onrender.com
+
+## Deployment
+The app runs on Render with a Supabase Postgres database (session pooler).
+
+- Root directory: repository root
+- Build: `cd web && npm install && npm run build && cd ../server && npm install`
+- Start: `cd server && npm start`
+- Environment: `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`, optionally `GEMINI_MODEL`
 
 ## API
 | Method | Path | Notes |
 |---|---|---|
 | GET | /api/health | |
 | POST | /api/auth/signup, /api/auth/login | returns a bearer token |
-| GET | /api/matches | |
-| GET | /api/matches/:id | live scorecard |
-| GET | /api/matches/:id/balls?since=seq | all deliveries after `seq` |
-| GET | /api/matches/:id/predictions | login; the open over and your recent picks |
-| POST | /api/matches/:id/predictions | login; `{innings, over, bucket}` |
+| GET | /api/matches, /api/matches/:id | list, live scorecard |
+| GET | /api/matches/:id/balls?since=seq | deliveries after `seq` |
+| GET, POST | /api/matches/:id/predictions | login; `{innings, over, bucket}` |
 | GET | /api/matches/:id/leaderboard | top 50 |
-| GET | /api/matches/:id/chat | last 50 messages |
-| POST | /api/matches/:id/chat | login; `{text}`; 422 if abusive, 429 if too fast |
-| POST | /api/matches/:id/simulate | admin only, bowls one delivery |
+| GET, POST | /api/matches/:id/chat | posting needs login; `{text}` |
+| POST | /api/matches/:id/ask | login; `{question}` |
+| POST | /api/matches/:id/simulate | admin only |
 | WS | /ws?matchId=id&since=seq | missed deliveries, then live ones |
 
-Leaving out `since` on the WebSocket gives live deliveries only.
-
-## Predictions
-- Only the next over that has not started is open. Overs are numbered from 1.
+## Rules
+- Only the next over that has not started is open for predictions. It locks on its first delivery.
 - Buckets are `0-5`, `6-10` and `11+`. The right bucket scores 10, a neighbouring bucket 3.
-- An over cut short by the end of an innings is scored on the runs made. An over that is never bowled is not scored.
+- An over cut short by the end of an innings is scored on the runs made.
+- Chat allows 5 messages per 10 seconds. Blocked messages return 422.
 
-## AI features
-- `POST /api/matches/:id/ask` (login) takes `{question}` and returns `{answer}`.
-- Gemini only maps the question to a supported type: score, run rate, target, last over, top scorer, most wickets or a player's figures. The server calculates every number from stored deliveries and refuses anything else. Answers cover the current match.
-- Commentary is generated in batches every 10 seconds, after the ball has been sent, and arrives as `type: "commentary"`.
-- A plain template line is used when nobody is watching, when Gemini fails, or when a generated line mentions numbers or a wicket the ball data does not support.
+## How it works
 
-## Fan chat
-- Each fan may send 5 messages per 10 seconds.
-- A short word list catches obvious abuse, then Gemini checks the rest.
-- If Gemini is unavailable or over quota, only the word list applies, so chat keeps working.
-- Set `GEMINI_API_KEY` to enable the Gemini check. `GEMINI_MODEL` overrides the model.
-- New messages arrive on the WebSocket as `type: "chat"`.
+**Reconnecting.** Every delivery has a per-match `seq` that only goes up. A new socket is subscribed first and live balls are held while missed ones are read from the database. The replay is sent, then the held balls, skipping any `seq` already sent.
 
-## Design notes
-- Every delivery has a per-match `seq` that keeps increasing when the demo match restarts.
-- The score is calculated from stored deliveries, so a server restart resumes where it left off.
-- Wides and no-balls add runs but do not count towards the over.
-- A new socket is subscribed before the database is read. Live deliveries are held until the replay has been sent, so none are lost in between, and `seq` removes duplicates.
-- Deliveries and predictions go through one queue, so a prediction cannot slip in while its over is starting. The primary key prevents a second pick.
-- This queue and the fan-out live in one process. Running several instances would need pub/sub, a single simulator owner and locking in the database.
+**Keeping the AI honest.** For questions, Gemini only picks a supported question type. The server calculates every number from stored deliveries and refuses anything else. Commentary is written by Gemini from the ball's own data, and lines with unsupported numbers or wicket claims are replaced with a template. This filter lowers the risk but cannot catch every false statement.
+
+**Commentary.** It is generated in batches every 10 seconds, after the ball has been sent, so it never delays the feed. Template lines are used when nobody is connected or Gemini is unavailable.
+
+**Data.** Ball history covers the current game and the two before it. Predictions and points are kept.
+
+**Security.** Passwords are hashed with bcrypt, roles are read from the database on each protected request, and repeated wrong passwords are paused.
+
+## Scaling
+The app runs as one instance. The simulator, write queue, rate limits and fan-out all live in that process. At 100,000 fans the first limit would be that single server holding every socket and sending each message to all of them, with chat the heaviest. The next step is several hub instances fed by Redis pub/sub, one dedicated simulator process, shared rate limits, and database locking for predictions.

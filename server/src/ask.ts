@@ -22,22 +22,60 @@ const schema = {
   required: ['intent'],
 };
 
-// Used when Gemini is unavailable: only exact, common questions are accepted.
+// // Used when Gemini is unavailable: only complete, common phrasings are accepted.
+// const PATTERNS: [Query['intent'], RegExp][] = [
+//   ['score', /^(what('s| is) the )?score$/],
+//   ['run_rate', /^(what('s| is) the )?(current )?run rate$/],
+//   ['target', /^(what('s| is) the )?target$/],
+//   ['last_over', /^what happened (in )?(the )?last over$/],
+//   ['top_scorer', /^(who('s| is) the )?(top|highest) (run )?scorer$/],
+//   ['top_scorer', /^(who|which (batter|batsman)) (has |has scored |scored )(the )?most runs$/],
+//   ['top_wickets', /^(who|which bowler) (has |has taken |took )(the )?most wickets$/],
+//   ['top_wickets', /^(who('s| is) the )?(top|leading|highest) wicket.?taker$/],
+// ];
+
+// function simple(question: string): Query {
+//   const q = question.toLowerCase().replace(/’/g, "'").replace(/[?.!]/g, '').trim();
+//   return { intent: PATTERNS.find(([, pattern]) => pattern.test(q))?.[0] ?? 'unsupported' };
+// }
+
+// async function understand(question: string): Promise<Query> {
+//   try {
+//     const out = await gemini(instructions, question, schema, 4000);
+//     return out === 'blocked' ? { intent: 'unsupported' } : out;
+//   } catch (err) {
+//     console.error('Ask unavailable:', (err as Error).message);
+//     return simple(question);
+//   }
+// }
+
+// Common questions are matched directly. Only complete phrasings are accepted.
+const PATTERNS: [Query['intent'], RegExp][] = [
+  ['score', /^(what('s| is) the )?score$/],
+  ['run_rate', /^(what('s| is) the )?(current )?run rate$/],
+  ['target', /^(what('s| is) the )?target$/],
+  ['last_over', /^what happened (in )?(the )?last over$/],
+  ['top_scorer', /^(who('s| is) the )?(top|highest) (run )?scorer$/],
+  ['top_scorer', /^(who|which (batter|batsman)) (has |has scored |scored )(the )?most runs$/],
+  ['top_wickets', /^(who|which bowler) (has |has taken |took )(the )?most wickets$/],
+  ['top_wickets', /^(who('s| is) the )?(top|leading|highest) wicket.?taker$/],
+];
+
 function simple(question: string): Query {
-  const q = question.toLowerCase().replace(/[?.!]/g, '').trim().replace(/^(what|who)('s| is) (the )?/, '');
-  const known: Record<string, Query['intent']> = {
-    score: 'score', 'run rate': 'run_rate', target: 'target', 'top scorer': 'top_scorer',
-  };
-  return { intent: known[q] ?? 'unsupported' };
+  const q = question.toLowerCase().replace(/’/g, "'").replace(/[?.!]/g, '').trim();
+  return { intent: PATTERNS.find(([, pattern]) => pattern.test(q))?.[0] ?? 'unsupported' };
 }
 
 async function understand(question: string): Promise<Query> {
+  const direct = simple(question);
+  if (direct.intent !== 'unsupported') return direct;
   try {
     const out = await gemini(instructions, question, schema, 4000);
-    return out === 'blocked' ? { intent: 'unsupported' } : out;
+    console.log('Ask classified as', JSON.stringify(out));
+    return out === 'blocked' ? direct : out;
   } catch (err) {
     console.error('Ask unavailable:', (err as Error).message);
-    return simple(question);
+    return direct;
   }
 }
 

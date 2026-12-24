@@ -34,6 +34,8 @@ export function attachHub(server: Server) {
   };
   const onChat = broadcast('chat');
   const onCommentary = broadcast('commentary');
+  const onScore = broadcast('score');
+  events.on('score', onScore);
   events.on('chat', onChat);
   events.on('commentary', onCommentary);
 
@@ -83,6 +85,7 @@ export function attachHub(server: Server) {
     clearInterval(heartbeat);
     events.off('ball', onBall);
     events.off('chat', onChat);
+    events.off('score', onScore);
     events.off('commentary', onCommentary);
   });
   return wss;
