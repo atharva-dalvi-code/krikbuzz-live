@@ -52,3 +52,5 @@ nav button[aria-current] { background: var(--green); border-color: var(--green);
 @keyframes pulse { 50% { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } .shout { display: none; }
 }
+.summary { margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.summary summary { cursor: pointer; font-weight: 800; }

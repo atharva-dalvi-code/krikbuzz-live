@@ -49,7 +49,7 @@ The app runs on Render with a Supabase Postgres database (session pooler).
 - Root directory: repository root
 - Build: `cd web && npm install && npm run build && cd ../server && npm install`
 - Start: `cd server && npm start`
-- Environment: `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`, optionally `GEMINI_MODEL`
+- Environment: `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`, `GROQ_API_KEY`, optionally `GEMINI_MODEL` and `GROQ_MODEL`
 
 ## API
 | Method | Path | Notes |
@@ -62,8 +62,14 @@ The app runs on Render with a Supabase Postgres database (session pooler).
 | GET | /api/matches/:id/leaderboard | top 50 |
 | GET, POST | /api/matches/:id/chat | posting needs login; `{text}` |
 | POST | /api/matches/:id/ask | login; `{question}` |
+| GET | /api/matches/:id/summaries | latest two innings summaries |
 | POST | /api/matches/:id/simulate | admin only |
 | WS | /ws?matchId=id&since=seq | missed deliveries, then live ones |
+
+## AI features
+- Gemini is used first, with Groq as a backup when it fails or is over quota.
+- When an innings ends, three highlights are calculated from the deliveries and the AI writes a short summary. Without viewers or AI, a plain line is used.
+- Questions can be asked by voice where the browser supports speech recognition.
 
 ## Rules
 - Only the next over that has not started is open for predictions. It locks on its first delivery.

@@ -6,6 +6,7 @@ import { chatRouter } from './chat.js';
 import { pool } from './db.js';
 import { ballsSince, nextDelivery, scorecard } from './engine.js';
 import { predictionRouter } from './predictions.js';
+import { summaryRouter } from './summary.js';
 
 export const app = express();
 app.set('trust proxy', 1);
@@ -17,6 +18,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/matches/:id', predictionRouter);
 app.use('/api/matches/:id/chat', chatRouter);
 app.use('/api/matches/:id/ask', askRouter);
+app.use('/api/matches/:id/summaries', summaryRouter);
 
 app.get('/api/matches', async (_req, res) => {
   const { rows } = await pool.query('SELECT id,team_a,team_b,status FROM matches ORDER BY id');

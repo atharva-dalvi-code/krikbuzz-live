@@ -3,6 +3,7 @@ import { useLive } from './api.js';
 import AskBot from './AskBot.jsx';
 import { Feed } from './Live.jsx';
 import ScoreCard from './ScoreCard.jsx';
+import Summary from './Summary.jsx';
 import { Auth, Chat, Predict, Scorecard } from './panels.jsx';
 
 const TABS = ['Live', 'Scorecard', 'Predict', 'Chat'];
@@ -49,7 +50,7 @@ export default function App() {
         {tab === 'Live' && <ScoreCard card={card} balls={balls} online={online} error={error} />}
         <div className="panel" key={tab}>
           {needsLogin ? <Auth onDone={signIn} /> :
-            tab === 'Live' ? <Feed balls={balls} /> :
+            tab === 'Live' ? <><Summary tick={balls[0] && `${balls[0].game}-${balls[0].innings}-${balls[0].over}`} /><Feed balls={balls} /></> :
             tab === 'Scorecard' ? <Scorecard card={card} /> :
             tab === 'Predict' ? <Predict {...props} tick={balls[0] && `${balls[0].game}-${balls[0].innings}-${balls[0].over}`} /> :
             <Chat {...props} messages={chat} />}
